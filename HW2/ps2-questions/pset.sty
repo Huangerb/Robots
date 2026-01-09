@@ -1,0 +1,119 @@
+\usepackage{enumitem}
+
+% Attempt to automate calculation of total points
+% As of 3/30/22, this approach doesn't maintain separate counters for
+% each (sub)section.
+\usepackage{totcount}
+\newtotcounter{psetcounter}
+\newtotcounter{questcounter}
+\usepackage{xstring}
+
+\usepackage{soul} % Defines \ul command that allows underlined text with line breaks.
+
+\newcounter{points@question}
+% \usepackage{etoolbox}
+% \usepackage{totcount}
+%
+% \makeatletter
+%   \newcounter{every@section}
+%   \newcounter{every@subsection}
+%   \newcounter{points@section}
+%   \newcounter{points@subsection}
+%   \newcounter{points@question}
+%   \pretocmd\section{%
+%     \stepcounter{every@section}%
+%     \setcounter{points@section}{0}%
+%     \begingroup
+%       \edef\@tmpa{\endgroup\noexpand\newtotcounter{my@sectnum-\arabic{every@section}}}%
+%     \@tmpa
+%   }{}{}
+%   \pretocmd\subsection{%
+%     \stepcounter{my@sectnum-\arabic{every@section}}%
+%     \addtocounter{points@section}{\value{points@subsection}}
+%     \setcounter{points@subsection}{0}%
+%   }{}{}
+%   \def\thesectnum{\arabic{my@sectnum-\arabic{every@section}}}
+%   \def\totsectnum{\total{my@sectnum-\arabic{every@section}}}
+% %\makeatother
+%
+%
+%
+% %\makeatletter
+% \patchcmd\@startsection%
+%     { \par}{\par \outputsectionends{#2}}%
+%     {\typeout{*** SUCCESS ***}}{\typeout{*** FAIL ***}}
+%
+% \def\perhapssomethingended #1{%
+%         \ifnum \arabic{#1}>\z@
+%            % \IfStrEq{#1}{subsection}{\addtocounter{points@section}{\value{points@#1}}}{}
+%            \IfStrEq{#1}{subsection}{\addtocounter{points@section}{5}}{}
+%            %\IfStrEq{#1}{subsection}{\addtocounter{points@section}{\value{points@#1}}}{}
+%            %\addtocounter{points@#1}{\value{points@#1}}%
+%            (end of #1 \csname the#1\endcsname)%
+%            \arabic{points@section}
+%        \fi
+% }
+% \makeatother
+%
+% \def\outputsectionends #1{%
+%    \ifcase #1\relax
+% % extend here (+ \chapter command) for report/book class
+%    \or
+%       \perhapssomethingended{subsubsection}
+%       \perhapssomethingended{subsection}
+%       \perhapssomethingended{section}
+%       \setcounter{subsubsection}{0}         % need to reset high-level headings as LaTeX is lazy and only resets the next level
+%   \or
+%       \perhapssomethingended{subsubsection}
+%       \perhapssomethingended{subsection}
+%   \or
+%       \perhapssomethingended{subsubsection}
+%  \fi
+% \par
+% }
+
+
+
+
+
+\usepackage{xstring}
+\newcommand*{\IsInteger}[3]{%
+    \IfStrEq{#1}{ }{%
+        #3% is a blank string
+    }{%
+        \IfInteger{#1}{#2}{#3}%
+    }%
+}%
+
+% Options for enumerate
+\setitemize{noitemsep,topsep=5pt}
+\newcommand{\question}[1]{\item\relax{\bf [#1pts]}%
+\IsInteger{#1}{\addtocounter{points@question}{#1}}{\addtocounter{points@question}{0}}}%
+
+
+\newenvironment{solution}%
+{%
+  \par\noindent%
+  \if\solutions%
+  \hphantom{}\\ % hack to get a newline
+  \textbf{Solution}:\\[10pt]%
+  \else
+  \setbox0\vbox\bgroup
+  \fi
+}{%
+  \if\solutions
+  \leavevmode \\[5pt]%
+  \else
+  \egroup
+  \fi
+}%
+
+
+% Define a questions environment based on enumerate
+\newlist{questions}{enumerate}{4}
+\setlist[questions]{label={(\alph*)},leftmargin=3em,before={\setcounter{points@question}{0}}}
+
+
+
+\let\vertorig\vert
+\renewcommand{\vert}{\ensuremath{\,\vertorig\,}}

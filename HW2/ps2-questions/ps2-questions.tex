@@ -1,0 +1,365 @@
+\documentclass[10pt]{article}
+
+\usepackage{times}
+\usepackage[margin=1.0in]{geometry} \usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{bm}
+\usepackage[tight]{subfigure}
+
+\usepackage{import} \usepackage{amssymb,amsmath}
+
+\usepackage{mathtools} \usepackage{empheq} 
+
+\usepackage{tikz}
+\usetikzlibrary{fit,positioning,shapes,automata}
+
+
+
+
+
+\makeatletter
+\@ifundefined{solutions}{\def\solutions{solutions}
+
+}{}
+\makeatother
+
+\usepackage{pset}
+
+
+\if\solutions\relax
+\title{TTIC 31170: Robot Learning and Estimation (Spring 2023) \\[10pt]
+  {\Large Problem Set \#2 Solutions}} \author{} \date{} \else
+\title{TTIC 31170: Robot Learning and Estimation (Spring 2023) \\[10pt]
+  {\Large Problem Set \#2}} \author{} \date{} \fi 
+
+
+\begin{document}
+\maketitle
+
+\vspace{-0.75cm}
+
+\noindent
+\large\textbf{Due Date}: April 20, 2023
+
+
+\section{Multivariate Gaussians [10\,pts]}
+
+Consider the multivariate Gaussian distribution
+$\bm{x} \sim \mathcal{N}(\bm{\mu}, \Sigma)$ over a random vector
+$\bm{x} \in \mathbb{R}^n$. Recall that the mean and covariance are 
+given by $\bm{\mu} = \mathbb{E}[\bm{x}]$ and
+$\Sigma = \mathbb{E}\left[(\bm{x} - \mathbb{E}[\bm{x}])(\bm{x} -
+    \mathbb{E}[\bm{x}])^\top\right]$, respectively,
+where $\mathbb{E}[\cdot]$ denotes the expectation operation.
+
+
+\begin{questions}
+\question{1} Prove that covariance matrices are symmetric.
+
+\question{2} A matrix $M$ is positive semi-definite (PSD)
+(represented as
+$M \succeq 0$) iff
+$\bm{x}^\top M\bm{x} \geq 0 \; \forall \bm{x} \in \mathbb{R}^n$. Prove
+that covariance matrices are positive semi-definite (PSD).  
+\question{3} Suppose that we don't know the parameters $\bm{\mu}$ or $\Sigma$, but
+are given a set of $m$ samples $\{\bm{x}_1, \bm{x}_2, \ldots,
+\bm{x}_m\}$ drawn from the distribution. Write the equations for
+the maximum likelihood estimate of the mean vector based upon
+these samples.
+
+\textbf{Bonus (5pts)}: Derive the maximum likelihood estimate of the covariance matrix.
+
+\question{2} Describe the process by which you can sample from $\bm{x} \sim
+\mathcal{N}(\bm{\mu},\Sigma)$. Suppose that you have access to a
+function that draws samples from $\bm{y} \sim \mathcal{N}(\bm{0},I)$,
+where $I$ is the identity matrix and $y$ is of the same dimension as
+$x$. Hint: Recall that if $\bm{x}$ is a linear function of $\bm{y}$
+and $\bm{y}$ is Gaussian, then $\bm{x}$ is also Gaussian with mean and
+covariance that are linear transformations of those of $\bm{y}$.
+
+\question{2} Show that a Gaussian distribution can be parameterized in terms of the information vector $\bm{\eta} = \Sigma^{-1} \bm{\mu}$ and information matrix $\Lambda = \Sigma^{-1}$.
+
+\end{questions}
+ 
+\section{Measurement Update [15\,pts]}
+
+Let $\bm{x} \sim \mathcal{N}(\hat{\bm{x}}^-, \Sigma^-)$ be a Gaussian multivariate random variable with mean $\hat{\bm{x}}^-$ and covariance $\Sigma^-$. Let $\bm{Z} = H \bm{x} + \bm{v}$ be a linear measurement of $\bm{x}$ corrupted by additive Gaussian noise $\bm{v} \sim \mathcal{N}(\bm{0},R)$ that is independent of $\bm{x}$.
+\begin{questions}
+    \question{3} Derive an expression for the mean and covariance of $\bm{z}$ using their definitions in terms of expectation.
+\vspace{-10pt}
+    
+\question{4}\label{q:exp} Derive an expression for the exponential component of $p(\bm{x} \vert \bm{z}) \propto \text{exp}\left\{ \cdot \right\}$ in terms of the parameters of the prior over $\bm{x}$ and those of the measurement.
+
+\question{6} Simplify the result of part \ref{q:exp} to obtain an expression of the form
+\begin{equation}
+        p(\bm{x} \vert \bm{z}) \propto \text{exp}\left\{-\frac{1}{2} (\bm{x} - \hat{\bm{x}}^+)^\top {\Sigma^+}^{-1}(\bm{x} - \hat{\bm{x}}^+) \right\}
+    \end{equation}
+where $\hat{\bm{x}}^+$ and $\Sigma^+$ are expressed in terms of the parameters of the prior over $\bm{x}$ and those of the measurement.
+
+\question{2} Can you relate the above expression to anything that you have seen in class?
+
+\end{questions}
+ 
+\section{Kalman Filter [15\,pts]}
+
+The Kalman Filter maintains a Gaussian representation of the belief,
+parametrized by a mean vector and covariance matrix, or a mean value
+and variance in the case of a univariate distribution. In class, we
+derived analytical expressions that describe how the mean and
+covariance evolve according to the prediction and measurement update
+steps. This problem asks you take an alternative approach to deriving
+these steps.
+
+Before we begin, it is useful to consider the key operations of
+marginalization and conditioning as they are performed for a Gaussian
+distribution. Suppose that we have a Gaussian distribution over two
+random vectors $\bm{\alpha}$ and $\bm{\beta}$:
+\begin{equation}
+    p(\bm{\alpha},\bm{\beta}) = \mathcal{N}\left(\begin{bmatrix}
+            \bm{\mu}_\alpha\\
+            \bm{\mu}_\beta
+        \end{bmatrix},
+        \begin{bmatrix}
+            \Sigma_{\alpha \alpha} & \Sigma_{\alpha \beta}\\
+            \Sigma_{\beta \alpha} & \Sigma_{\beta \beta}
+        \end{bmatrix}
+    \right) \label{eqn:alpha_beta}
+\end{equation}
+It is easy to show (after some refactoring of the distributions) that
+marginalization is easy when the distribution is parametrized in terms
+of the mean and covariance
+\begin{equation}
+    \begin{split}
+        p(\bm{\alpha}) = \int p(\bm{\alpha}, &\bm{\beta}) \, d\bm{\beta} =
+        \mathcal{N}(\bm{\mu},\Sigma)\\
+\bm{\mu} &= \bm{\mu}_\alpha\\
+        \Sigma &= \Sigma_{\alpha \alpha}
+    \end{split} \label{eqn:alpha_beta_marg}
+\end{equation}
+Similarly, one can show that conditioning one random vector on the
+other preserves Gaussianity and is equivalent to
+\begin{equation}
+    \begin{split}
+        p(\bm{\alpha} \vert \bm{\beta}) &= \frac{p(\bm{\alpha}, \bm{\beta})}{p(\bm{\beta})} =
+        \mathcal{N}(\bm{\mu},\Sigma)\\
+\bm{\mu} &= \bm{\mu}_\alpha + \Sigma_{\alpha \beta}\Sigma_{\beta
+          \beta}^{-1}(\bm{\beta} - \bm{\mu}_\beta)  \\
+        \Sigma &= \Sigma_{\alpha \alpha} - \Sigma_{\alpha \beta}\Sigma_{\beta
+          \beta}^{-1} \Sigma_{\beta \alpha}
+    \end{split} \label{eqn:alpha_beta_cond}
+\end{equation}
+
+
+
+For this problem, we will assume that the process and measurement
+models are linear with additive, zero mean Gaussian noise:
+\begin{subequations}
+    \begin{alignat}{2}
+        \bm{x}_t &= A\bm{x}_{t-1} + B\bm{u}_t + \bm{v}_{t-1} \quad &\bm{v}_t \sim \mathcal{N}(\bm{0},R_t)\\
+        \bm{z}_t &= H\bm{x}_{t} + \bm{w}_t  &\bm{w}_t \sim \mathcal{N}(\bm{0},Q_t)
+    \end{alignat}
+\end{subequations}
+where $\bm{x}_t \in \mathbb{R}^n$, $A \in \mathbb{R}^{n \times n}$, $B \in
+\mathbb{R}^{n \times k}$, and $H \in \mathbb{R}^{m \times n}$.
+
+
+\begin{questions}
+\question{4} \label{question:scalar_predictive_posterior} Let's assume that the state and
+data are one-dimensional (i.e., $n=k=m=1$, $A=a$, $B=b$, $R_t = \sigma_R^2$, and $Q_t = \sigma_Q^2$), and that
+the belief at time $t-1$ is given by $p(x_{t-1} \vert z^{t-1},
+u^{t-1}) = \mathcal{N}(\mu_{t-1},\sigma_{t-1}^2)$. Derive the
+closed-form expression for the prediction step by (i) augmenting the
+state to include  $x_t$ along with $x_{t-1}$, i.e., $p(x_t,x_{t-1} \vert z^{t-1},
+u^t)$ and then (ii) marginalizing out the previous state, i.e., $p(x_t
+\vert z^{t-1},u_t) = \int p(x_t,x_{t-1} \vert z^{t-1}, u^t) \,
+dx_{t-1}$. Note: the augmentation step will yield a random vector of
+the form in Equation~\ref{eqn:alpha_beta} where each of the two terms
+in the mean vector and four terms in the covariance matrix are scalars
+(e.g., $\Sigma_{t-1,t} = \rho \sigma_{t-1} \sigma_t$).
+
+\question{4} \label{question:scalar_posterior} Now that we have the mean and variance for the
+predictive posterior $\overline{\textrm{bel}}(x_t)$, derive the closed-form
+expression for the mean and variance of the belief $\textrm{bel}(x_t) =
+\mathcal{N}(\mu_t,\sigma_t)$ as a result of the measurement update by
+(i) augmenting the distribution to include the measurement $z_t$ and then (ii)
+conditioning $x_t$ on $z_t$.
+
+\question{0.5} How, if at all, would the mean $\mu_t$ of the belief $\textrm{bel}(x_t) = \mathcal{N}(\mu_t,\sigma_t)$ differ if the variances of the process model noise and measurement model noise were both multiplied by some positive constant $\lambda > 0$, i.e., $\sigma_R^2 \rightarrow \lambda \sigma_R^2$ and $\sigma_Q^2 \rightarrow \lambda \sigma_Q^2$?
+
+
+\question{2} Repeat the derivations from \ref{question:scalar_predictive_posterior}  and \ref{question:scalar_posterior} for the case that the
+distribution is multivariate and $\bm{u}_t$ and $\bm{z}_t$ are vectors.
+
+\question{4} Consider a time-invariant stochastic system governed by the following linear process and measurement models subject to additive Gaussian noise
+\begin{subequations}
+    \begin{align}
+        \bm{x}_{t} &= A\bm{x}_{t-1} + B\bm{u}_t + \bm{v}_t\\
+        \bm{z}_{t} &= H\bm{x}_t + \bm{w}_t
+    \end{align}
+\end{subequations}
+where $\bm{v}_t \sim \mathcal{N}(\bm{0},R)$ and $\bm{w}_t \sim \mathcal{N}(\bm{0},Q)$ denote zero-mean Gaussian noise.
+
+We can estimate the posterior distribution $p(\bm{x}_t \vert \bm{z}^t)$ using a Kalman filter, which is the optimal Bayesian estimator, since the problem is linear-Gaussian. Derive a recursive expression for the posterior mean and covariance at time step $t$ in terms of the posterior mean and covariance at time $t-1$. What is the steady state formulation?
+
+\question{0.5} Does the resulting expression for the recursive covariance calculation exhibit any interesting properties in the linear case?
+\end{questions}
+ 
+
+\section{Extended Kalman Filter [25\,pts]}
+
+You are developing a new vacuum cleaning robot that will estimate its position
+and orientation in a room in order to be more efficient and precise at
+vacuuming. The robot's state $\bm{x}_t = [x_t \; y_t \; \theta_t]^\top$ consists
+of its position $(x_t, y_t)$ and orientation $\theta_t$. The robot is
+nonholonomic and its motion is described by the following nonlinear motion
+model:
+\begin{equation}
+    \begin{split}
+        x_t &= x_{t-1} + (d_t + v_{d,t}) \, \textrm{cos}(\theta_{t-1})\\
+        y_t &= y_{t-1} + (d_t + v_{d,t}) \, \textrm{sin}(\theta_{t-1})\\
+        \theta_t &= \theta_{t-1} + \delta\theta_t + v_{\theta,t-1},
+    \end{split}
+\end{equation}
+where the control data $\bm{u}_t = [d_t \;\; \delta\theta_t]^\top$
+consists of the body-relative forward distance that the robot moved $d_t$ and
+its change in orientation $\delta\theta_t$, both measured using wheel encoders. The term $\bm{v}_{t} = [v_{d,t} \;\; v_{\theta,t}]^\top \sim
+\mathcal{N}(\bm{0},R)$
+is zero-mean Gaussian noise that reflects errors in the measured linear and angular motion (e.g., as a result of wheel slippage on carpet and hardwood floors).
+
+Along with the robot, you plan on shipping a sensor that will be placed on the floor of the room that the robot is vacuuming. This sensor provides a
+measurement $\bm{z}_t = [z_r \;\; z_\theta]^\top$ of the (squared) distance $z_r$ and bearing $z_\theta$ to the robot. The
+measurement model then takes the form
+\begin{equation} \label{eqn:measurement-model}
+    \begin{split}
+        z_{r,t} &= x_t^2 + y_t^2 + w_{r,t}\\
+        z_{\theta,t} &= \arctan\left(\frac{y_t}{x_t}\right) + w_{\theta,t}
+    \end{split}
+\end{equation}
+where, $\bm{w}_t = [w_{r,t} \;\; w_{\theta,t}]^\top \sim
+\mathcal{N}(\bm{0},Q)$ is additive zero-mean Gaussian noice and, without loss of generality, we assume that the sensor is at the origin,
+$(x,y) = (0,0)$.
+
+Owing to the uncertainty in the motion and measurements, you would
+like to deliver the robot with software that maintains the belief over
+its current pose based upon an uncertain motion model and noisy
+observations from the ceiling-mounted sensor. The system is
+nonlinear and you'd like to use an Extended Kalman Filter (EKF) to
+maintain the belief $bel(\bm{x}_t)$ as a Gaussian distribution, which
+involves linearizing the process and measurement models about the
+current mean:
+\begin{subequations}
+    \begin{alignat}{2}
+        \bm{x}_t &= \bm{f}(\bm{\mu}_{t-1},\bm{u}_t) + F(\bm{x}_{t-1} - \bm{\mu}_t)+ G\bm{v}_{t} \quad &\bm{v}_t \sim \mathcal{N}(\bm{0},R_t)\\
+        \bm{z}_t &= \bm{h}(\bm{\mu}_{t}) + H(\bm{x}_t-\bm{\mu}_t) + \bm{w}_t  &\bm{w}_t \sim \mathcal{N}(\bm{0},Q_t)
+    \end{alignat} \label{eqn:system_measurement}
+\end{subequations}
+where the Jacobians $F$ and $H$ are evaluated at mean state estimate:
+\begin{equation}
+    F = \left.\frac{\partial \bm{f}}{\partial \bm{x}}\right|_{(\bm{x}_{t-1}=\bm{\mu}_{t-1},\bm{u}_t)}  \quad
+G = \left.\frac{\partial \bm{f}}{\partial \bm{v}}\right|_{(\bm{x}_{t-1}=\bm{\mu}_{t-1},\bm{u}_t)}  \quad
+H = \left.\frac{\partial \bm{h}}{\partial
+        \bm{x}}\right|_{(\bm{x}_{t}=\bm{\mu}_{t})} \quad
+         \label{eqn:jacobians}
+\end{equation}
+
+
+Recall from class that the EKF prediction step follows as:
+\begin{subequations}
+    \begin{align}
+      \overline{\bm{\mu}}_t &= f(\bm{\mu}_{t-1},\bm{u}_t)\\
+      \overline{\Sigma}_t &= F_t \Sigma_{t-1} F_t^\top + G_t R_t G_t^\top
+    \end{align}
+\end{subequations}
+The subsequent measurement update step proceeds as
+\begin{subequations}
+    \begin{align}
+      K_t &= \overline{\Sigma}_t H_t^\top (H_t\overline{\Sigma}_t
+            H_t^\top + Q_t)^{-1}\\
+      \bm{\mu}_t &= \overline{\bm{\mu}}_t + K_t (\bm{z}_t - \bm{h}_t(\overline{\bm{\mu}}_t))\\
+      \Sigma_t &= (I - K_t H_t) \overline{\Sigma}_t
+    \end{align}
+\end{subequations}
+
+
+This problem asks you to implement an EKF to estimate the robot's
+trajectory (pose history) given a stream of control and measurement
+data. For this purpose, assume that the process and measurement noise
+covariances, $R_t$ and $Q_t$, respectively, are as follows:
+\begin{equation*}
+    R_t = 1.0\,E^{-1} \cdot \begin{bmatrix}
+        0.1 & 0.0\\
+        0.0 & 4\pi/180
+    \end{bmatrix}\quad
+Q_t = 1.0\,E^{-1} \cdot \begin{bmatrix}
+        1.0 & 0.0\\
+        0.0 & \pi/180
+    \end{bmatrix}
+\end{equation*}
+
+h
+\begin{questions}
+\question{3} What is the closed-form expression for the three
+Jacobian matrices~\eqref{eqn:jacobians} evaluated
+about the current mean $\bm{\mu}_t = [\mu_{x,t} \; \mu_{y,t} \; \mu_{\theta,t}]^\top$?
+
+\question{16} Having determined the Jacobians, we are now ready to
+implement the EKF to recursively estimate the robot's pose, given an
+initial pose estimate and a sequence of control and measurement data.
+
+The robot vacuums the floor by following a ``mow the lawn'' trajectory to ensure
+full coverage of the room. As it operates, wheel encoders measure the forward
+distance traveled and its change in orientation between successive time steps,
+$\bm{u}^T = \{\bm{u}_1, \bm{u}_2, \ldots, \bm{u}_T\}$. Meanwhile, the sensor in
+the middle of the room provides observations of the (squared) distance and
+bearing to the robot at each time step, $\bm{z}^T = \{\bm{z}_1, \bm{z}_2,
+\ldots, \bm{z}_T\}$.
+
+{\bf What do do}: Update the {\tt EKF} class defined in {\tt EKF.py} to implement the EKF prediction and update steps to maintain the posterior distribution over the robot's pose given the history of motion and measurement data. In particular, add your code to the {\tt prediction} and {\tt update} functions defined in the class. These functions are called for each time step by the {\tt run} function.
+
+{\bf Hint}: When calculating the innovation in the measurement update step (i.e., the difference between the actual and predicted observation), make sure that the error in the bearing is between $-\pi$ and $\pi$. The {\tt EKF} class includes an {\tt angleWrap} function that you can use for this purpose. Also, you may want to use {\tt atan2} (\href{https://docs.python.org/3/library/math.html#math.atan2}{link}) (or {\tt arctan2} (\href{https://numpy.org/doc/stable/reference/generated/numpy.arctan2.html#numpy-arctan2}{link}) if you are using NumPy) for the measurement model (Eqn.~\ref{eqn:measurement-model}) since it reasons over the quadrant (whereas {\tt atan} and {\tt arctan}) do not.
+
+{\bf What is included}: The problem set includes two text files {\tt U.txt} and
+{\tt Z.txt} that contain the control and measurement data, respectively, and an
+{\tt XYT.txt} text file that includes the robot's ground-truth pose. Each row
+corresponds to a different time instant with the first row being $t=1$ (i.e.,
+the first step will be a prediction from $t=0$ to $t=1$, since there is no
+measurement at $t=0$). The problem set includes a {\tt Renderer.py} file that provides routines for visualizing the estimated robot pose and the associated uncertainty in the form of a level-set ellipse (both in red), the ground-truth pose (in green), as well as the final errors along with the three-sigma error bars. The included {\tt RunEKF.py} file, which reads the data files and runs the EKF, can be called as
+\begin{center}
+    {\tt \$ python RunEKF.py U.txt Z.txt XYT.txt}
+\end{center}
+
+
+{\bf Things to try}: Once you have implemented the EKF and estimated
+the robot's pose trajectory based upon the data, you can experiment
+with different settings for the initial uncertainty and the settings
+for the covariance matrices $Q$ and $R$ (though be sure to preserve
+symmetry and positive semi-definiteness). In particular, an important
+aspect of KFs and EKFs is their sensitivity to the noise
+parameters. If you over-estimate the accuracy of the process and
+measurement models/data, the filter will become
+\emph{overconfident}. This occurs when the variance of the estimator
+(i.e., the uncertainty in the state estimates), as expressed by the
+covariance, is too low. This can be seen when the errors fall outside
+the intervals indicated by the standard deviation more often than
+should occur.\\
+
+{\bf What to hand in}: Your {\tt EKF.py} file along with all other Python files necessary to run your code via the call to {\tt RunEKF.py} as described above.
+
+\question{2} Run your code using only the prediction step and provide a plot that compares the estimated trajectory of the robot to the ground-truth trajectory.
+\question{4} With the measurement step enabled, run the full EKF and provide the same plot that compares the estimated and ground-truth trajectories, as well as the three-component plot of the errors in $x_t$, $y_t$, and $\theta_t$. Provide these plots for the default setting of the noise covariance matrices as well as one that suggests an overconfident estimate as discussed above.
+\end{questions}
+ 
+
+
+
+\section{Time and Collaboration Accounting}
+\begin{questions}
+\question{0.5} Did you work with anyone on this problem set? If so, who?
+\question{0.5} How long did you spend on this problem set?
+\end{questions}
+
+\end{document}

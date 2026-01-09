@@ -1,0 +1,12 @@
+[submodule "DAD_SLAM"]
+	path = DAD_SLAM
+	url = https://github.com/Douglasmsw/DAD_SLAM.git
+[submodule "HW1/temp_hmm"]
+	path = HW1/temp_hmm
+	url = https://github.com/Future-Desire/temp_hmm.git
+[submodule "HW2/code/Extended-Kalman-Filter"]
+	path = HW2/code/Extended-Kalman-Filter
+	url = https://github.com/Future-Desire/Extended-Kalman-Filter.git
+[submodule "HW3/TTICRobots_HW3_code"]
+	path = HW3/TTICRobots_HW3_code
+	url = https://github.com/Huangerb/TTICRobots_HW3_code.git
